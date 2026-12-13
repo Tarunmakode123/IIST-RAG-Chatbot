@@ -63,7 +63,7 @@ export function ChatInput({
   };
 
   return (
-    <div className="border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur-xs sm:px-6 sm:py-4">
+    <div className="shrink-0 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur-xs sm:px-6 sm:py-4">
       <div className="mx-auto max-w-3xl">
         <div className="relative flex items-end gap-2 rounded-2xl border border-slate-300 bg-white p-2 shadow-xs transition-colors focus-within:border-[#0F2942] focus-within:ring-2 focus-within:ring-[#0F2942]/10">
           <label htmlFor="campusgpt-input" className="sr-only">

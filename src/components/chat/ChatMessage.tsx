@@ -68,7 +68,7 @@ export function ChatMessage({ message, onFeedback }: ChatMessageProps) {
               </span>
               {message.isDemo !== false && (
                 <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-medium text-orange-700 ring-1 ring-orange-200/80">
-                  Illustrative Demo
+                  Illustrative Demo Response
                 </span>
               )}
             </div>
@@ -83,7 +83,7 @@ export function ChatMessage({ message, onFeedback }: ChatMessageProps) {
           {message.sources && message.sources.length > 0 && (
             <div className="mt-4 border-t border-slate-100 pt-3.5">
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Sample Source References ({message.sources.length})
+                Sample Source References — Illustrative Only ({message.sources.length})
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {message.sources.map((source) => (

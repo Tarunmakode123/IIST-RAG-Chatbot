@@ -66,8 +66,8 @@ export function Sidebar({
             <p className="truncate text-sm font-bold tracking-tight text-white">
               IIST CampusGPT
             </p>
-            <p className="truncate text-[11px] text-slate-300">
-              Indore Institute of Science &amp; Tech
+            <p className="text-[11px] leading-snug text-slate-300">
+              Indore Institute of Science and Technology
             </p>
           </div>
         </div>
@@ -109,7 +109,7 @@ export function Sidebar({
       </div>
 
       {/* Scrollable Navigation Sections */}
-      <div className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 pb-3">
         {/* Recent Conversations */}
         <section aria-labelledby="recent-conversations-heading">
           <h2
@@ -178,7 +178,7 @@ export function Sidebar({
                       onSelectTopic(topic);
                       onCloseMobile();
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs text-slate-300 transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400"
+                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs text-slate-300 transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400"
                   >
                     <Icon
                       className="h-3.5 w-3.5 shrink-0 text-orange-300/90"

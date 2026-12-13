@@ -30,7 +30,7 @@ export function SourceCard({ source }: SourceCardProps) {
               <span className="text-slate-500">Page {source.pageNumber}</span>
             )}
             <span className="inline-flex items-center rounded-md bg-orange-50 px-1.5 py-0.5 font-medium text-orange-700 ring-1 ring-orange-200/70">
-              Sample Link
+              Sample Demo Source
             </span>
           </div>
           <p className="truncate font-mono text-[10px] text-slate-400">

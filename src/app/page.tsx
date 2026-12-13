@@ -219,7 +219,7 @@ export default function HomePage() {
           hasMessages={messages.length > 0}
         />
 
-        <main className="flex-1 overflow-y-auto">
+        <main className="min-h-0 flex-1 overflow-y-auto">
           {messages.length === 0 ? (
             <div className="flex min-h-full items-center justify-center">
               <WelcomeScreen

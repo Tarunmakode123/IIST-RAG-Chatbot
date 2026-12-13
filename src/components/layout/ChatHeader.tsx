@@ -47,14 +47,13 @@ export function ChatHeader({
             </h1>
 
             {/* AI Assistant Status Indicator */}
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200/80">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              <span className="hidden sm:inline">Assistant Ready</span>
-              <span className="sm:hidden">Ready</span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200/80">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+              <span>Demo Assistant</span>
             </span>
 
             {/* Demo Mode Indicator */}
-            <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-700 ring-1 ring-orange-200/80">
+            <span className="inline-flex items-center whitespace-nowrap rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-700 ring-1 ring-orange-200/80">
               Demo Mode
             </span>
           </div>

@@ -18,8 +18,8 @@ export function WelcomeScreen({ onSelectSuggestion }: WelcomeScreenProps) {
       </h1>
 
       <p className="mt-2.5 max-w-xl text-center text-sm leading-relaxed text-slate-600 sm:text-base">
-        Your intelligent guide to college information. Ask questions about
-        admissions, courses, facilities and more.
+        Your college information assistant — knowledge base integration coming
+        soon.
       </p>
 
       <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50/80 px-3.5 py-1.5 text-xs font-medium text-orange-800">
