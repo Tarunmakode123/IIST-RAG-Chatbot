@@ -1,69 +1,270 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useEffect, useRef, useState } from "react";
+import { INITIAL_MOCK_CONVERSATIONS } from "@/data/mockResponses";
+import {
+  askCampusAssistant,
+  deriveConversationTitle,
+} from "@/services/chatService";
+import {
+  ChatMessage as ChatMessageType,
+  Conversation,
+  FeedbackType,
+  SuggestedTopic,
+} from "@/types/chat";
+import { Sidebar } from "@/components/layout/Sidebar";
+import { ChatHeader } from "@/components/layout/ChatHeader";
+import { AboutModal } from "@/components/layout/AboutModal";
+import { WelcomeScreen } from "@/components/chat/WelcomeScreen";
+import { ChatMessage } from "@/components/chat/ChatMessage";
+import { TypingIndicator } from "@/components/chat/TypingIndicator";
+import { ErrorState } from "@/components/chat/ErrorState";
+import { ChatInput } from "@/components/chat/ChatInput";
+
+export default function HomePage() {
+  const [conversations, setConversations] = useState<Conversation[]>(
+    INITIAL_MOCK_CONVERSATIONS
+  );
+  const [activeConversationId, setActiveConversationId] = useState<
+    string | null
+  >(null);
+  const [inputValue, setInputValue] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
+
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isAboutOpen, setIsAboutOpen] = useState(false);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const activeConversation =
+    conversations.find((c) => c.id === activeConversationId) ?? null;
+  const messages = activeConversation?.messages ?? [];
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages.length, isLoading, errorMessage]);
+
+  const sendQuery = async (
+    rawQuery: string,
+    options?: { startFresh?: boolean; topicLabel?: string }
+  ) => {
+    const query = rawQuery.trim();
+    if (!query || isLoading) return;
+
+    setErrorMessage(null);
+    setLastFailedPrompt(null);
+
+    const now = new Date().toISOString();
+    const userMessage: ChatMessageType = {
+      id: `msg-u-${Date.now()}`,
+      role: "user",
+      content: query,
+      createdAt: now,
+    };
+
+    let targetConversationId = options?.startFresh ? null : activeConversationId;
+
+    if (!targetConversationId) {
+      const newConvId = `conv-${Date.now()}`;
+      const newConversation: Conversation = {
+        id: newConvId,
+        title: deriveConversationTitle(query),
+        topic: options?.topicLabel,
+        createdAt: now,
+        updatedAt: now,
+        messages: [userMessage],
+      };
+      setConversations((prev) => [newConversation, ...prev]);
+      setActiveConversationId(newConvId);
+      targetConversationId = newConvId;
+    } else {
+      setConversations((prev) =>
+        prev.map((conv) =>
+          conv.id === targetConversationId
+            ? {
+                ...conv,
+                updatedAt: now,
+                messages: [...conv.messages, userMessage],
+              }
+            : conv
+        )
+      );
+    }
+
+    if (!options?.startFresh) {
+      setInputValue("");
+    }
+    setIsLoading(true);
+
+    try {
+      const existingHistory =
+        conversations
+          .find((c) => c.id === targetConversationId)
+          ?.messages.map((m) => ({ role: m.role, content: m.content })) ?? [];
+
+      const response = await askCampusAssistant({
+        query,
+        conversationId: targetConversationId,
+        history: existingHistory,
+      });
+
+      const assistantMessage: ChatMessageType = {
+        id: `msg-a-${Date.now()}`,
+        role: "assistant",
+        content: response.answer,
+        sources: response.sources,
+        isDemo: response.isDemo,
+        createdAt: new Date().toISOString(),
+        feedback: null,
+      };
+
+      setConversations((prev) =>
+        prev.map((conv) =>
+          conv.id === targetConversationId
+            ? {
+                ...conv,
+                updatedAt: assistantMessage.createdAt,
+                messages: [...conv.messages, assistantMessage],
+              }
+            : conv
+        )
+      );
+    } catch (err) {
+      const fallbackMsg =
+        err instanceof Error
+          ? err.message
+          : "An unexpected error occurred while generating a response.";
+      setErrorMessage(fallbackMsg);
+      setLastFailedPrompt(query);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleNewChat = () => {
+    setActiveConversationId(null);
+    setErrorMessage(null);
+    setLastFailedPrompt(null);
+    setInputValue("");
+  };
+
+  const handleClearConversation = () => {
+    if (!activeConversationId) return;
+    setConversations((prev) =>
+      prev.filter((conv) => conv.id !== activeConversationId)
+    );
+    setActiveConversationId(null);
+    setErrorMessage(null);
+    setLastFailedPrompt(null);
+  };
+
+  const handleSelectConversation = (id: string) => {
+    setActiveConversationId(id);
+    setErrorMessage(null);
+    setLastFailedPrompt(null);
+  };
+
+  const handleSelectTopic = (topic: SuggestedTopic) => {
+    void sendQuery(topic.prompt, {
+      startFresh: true,
+      topicLabel: topic.label,
+    });
+  };
+
+  const handleFeedback = (messageId: string, feedback: FeedbackType) => {
+    if (!activeConversationId) return;
+    setConversations((prev) =>
+      prev.map((conv) =>
+        conv.id === activeConversationId
+          ? {
+              ...conv,
+              messages: conv.messages.map((msg) =>
+                msg.id === messageId ? { ...msg, feedback } : msg
+              ),
+            }
+          : conv
+      )
+    );
+  };
+
+  const handleRetry = () => {
+    if (!lastFailedPrompt) return;
+    void sendQuery(lastFailedPrompt);
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="flex h-dvh w-full overflow-hidden bg-slate-50 text-slate-900">
+      <Sidebar
+        conversations={conversations}
+        activeConversationId={activeConversationId}
+        isCollapsed={isSidebarCollapsed}
+        isMobileOpen={isMobileMenuOpen}
+        onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        onCloseMobile={() => setIsMobileMenuOpen(false)}
+        onNewChat={handleNewChat}
+        onSelectConversation={handleSelectConversation}
+        onSelectTopic={handleSelectTopic}
+        onOpenAbout={() => setIsAboutOpen(true)}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <ChatHeader
+          isSidebarCollapsed={isSidebarCollapsed}
+          onExpandSidebar={() => setIsSidebarCollapsed(false)}
+          onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+          onClearConversation={handleClearConversation}
+          hasMessages={messages.length > 0}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+
+        <main className="flex-1 overflow-y-auto">
+          {messages.length === 0 ? (
+            <div className="flex min-h-full items-center justify-center">
+              <WelcomeScreen
+                onSelectSuggestion={(question) => void sendQuery(question)}
+              />
+            </div>
+          ) : (
+            <div className="mx-auto w-full max-w-3xl space-y-5 px-3 py-6 sm:px-6">
+              {messages.map((message) => (
+                <ChatMessage
+                  key={message.id}
+                  message={message}
+                  onFeedback={handleFeedback}
+                />
+              ))}
+
+              {isLoading && <TypingIndicator />}
+
+              {errorMessage && (
+                <ErrorState message={errorMessage} onRetry={handleRetry} />
+              )}
+
+              <div ref={messagesEndRef} />
+            </div>
+          )}
+        </main>
+
+        <ChatInput
+          value={inputValue}
+          onChange={setInputValue}
+          onSend={() => void sendQuery(inputValue)}
+          isLoading={isLoading}
+        />
+      </div>
+
+      <AboutModal
+        isOpen={isAboutOpen}
+        onClose={() => setIsAboutOpen(false)}
+        onAskAboutIIST={() =>
+          void sendQuery("Tell me about IIST Indore", {
+            startFresh: true,
+            topicLabel: "About IIST",
+          })
+        }
+      />
     </div>
   );
 }
